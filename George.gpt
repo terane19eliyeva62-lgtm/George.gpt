@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>George Gpt</title>
+    <style>
+        body { font-family: sans-serif; background: #f4f4f9; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .chat-container { width: 600px; max-width: 95%; background: white; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column; height: 80vh; }
+        .header { background-color: #2c3e50; color: white; padding: 15px; text-align: center; font-weight: bold; }
+        .messages { flex: 1; padding: 20px; overflow-y: auto; background-color: #fafafa; }
+        .message { margin-bottom: 15px; display: flex; flex-direction: column; }
+        .user-message { align-self: flex-end; background-color: #007bff; color: white; padding: 10px 15px; border-radius: 15px 15px 0 15px; max-width: 80%; }
+        .bot-message { align-self: flex-start; background-color: #e9ecef; color: #333; padding: 10px 15px; border-radius: 15px 15px 15px 0; max-width: 80%; }
+        .error-message { align-self: flex-start; background-color: #ffebee; color: #c62828; padding: 10px 15px; border-radius: 5px; border-left: 4px solid #c62828; margin-top: 10px; font-size: 0.9em; max-width: 90%; word-break: break-word; }
+        .input-area { display: flex; padding: 15px; background-color: white; border-top: 1px solid #ddd; }
+        input[type="text"] { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 5px; outline: none; }
+        button { margin-left: 10px; padding: 10px 20px; background-color: #28a745; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        button:disabled { background-color: #cccccc; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="header">George Gpt</div>
+    <div class="messages" id="messages">
+        <div class="message bot-message">Salam! Mən George Gpt.</div>
+    </div>
+    <div class="input-area">
+        <input type="text" id="userInput" placeholder="Mesajınızı yazın..." />
+        <button onclick="sendMessage()" id="sendBtn">Göndər</button>
+    </div>
+</div>
+
+<script>
+    // ⬇️ BURAYA ÖZ API KEYİNİZİ YAZIN (sk- ilə başlamalıdır) ⬇️
+    const API_KEY = "sk-burada_yazin"; 
+
+    async function sendMessage() {
+        const userInput = document.getElementById('userInput');
+        const messagesDiv = document.getElementById('messages');
+        const sendBtn = document.getElementById('sendBtn');
+        
+        if (!userInput.value.trim()) return;
+
+        const userMsg = document.createElement('div');
+        userMsg.className = 'message user-message';
+        userMsg.textContent = userInput.value;
+        messagesDiv.appendChild(userMsg);
+        
+        const query = userInput.value;
+        userInput.value = '';
+        sendBtn.disabled = true;
+
+        try {
+            const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_KEY}` 
+                },
+                body: JSON.stringify({
+                    model: "gpt-4o-mini", 
+                    messages: [
+                        { role: "system", content: "Sən George Gpt adlı köməkçisən." },
+                        { role: "user", content: query }
+                    ]
+                })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error?.message || `Status: ${response.status}`);
+            }
+
+            const data = await response.json();
+            const botReply = data.choices[0].message.content;
+
+            const botMsg = document.createElement('div');
+            botMsg.className = 'message bot-message';
+            botMsg.textContent = botReply;
+            messagesDiv.appendChild(botMsg);
+
+        } catch (error) {
+            console.error("Tam Xəta:", error);
+            
+            let errorMsgText = error.message;
+            
+            if (errorMsgText.includes("Failed to fetch") || errorMsgText === "") {
+                errorMsgText = "Xəta: Failed to fetch.<br><strong>Səbəb:</strong> İnternet bağlantısı və ya CORS.<br><strong>Həll:</strong> Bu saytı GitHub Pages üzərindən açın.";
+            }
+
+            const errorMsg = document.createElement('div');
+            errorMsg.className = 'message error-message';
+            errorMsg.innerHTML = `<strong>Xəta:</strong> ${errorMsgText}`;
+            messagesDiv.appendChild(errorMsg);
+        } finally {
+            sendBtn.disabled = false;
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+    }
+
+    document.getElementById('userInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') sendMessage();
+    });
+</script>
+
+</body>
+</html>
